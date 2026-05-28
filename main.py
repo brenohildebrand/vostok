@@ -1,6 +1,49 @@
 import sys
 
 
+def _stats():
+    import db
+    from rich.console import Console
+
+    db.init()
+    s = db.stats()
+    c = Console()
+    D = "#2A4A2A"
+    M = "#3A6A3A"
+    G = "#39D353"
+
+    def row(key, val):
+        c.print(f"  [{D}]{key:<26}[/]  [{G}]{val}[/]")
+
+    def section(title):
+        c.print()
+        c.print(f"  [{G}]{title}[/]")
+        c.print(f"  [{D}]{'─' * 40}[/]")
+
+    c.print()
+    c.print(f"  [{G}]В О С Т О К[/]  [{D}]·  статистика[/]")
+    c.print(f"  [{D}]{'─' * 40}[/]")
+
+    section("колода")
+    row("всего карточек", s["total"])
+    row("сегодня к повтору", s["due"])
+    row("освоено  (≥3 пов, ≥7 дн)", s["consolidated"])
+    row("изучается", s["learning"])
+
+    section("диктант")
+    if s["avg_accuracy"] is None:
+        c.print(f"  [{M}]диктант ещё не запускался[/]")
+    else:
+        row("карточек пройдено", s["dictation_attempted"])
+        row("средняя точность", f"{s['avg_accuracy'] * 100:.0f}%")
+        best_front, best_pct = s["best"]
+        worst_front, worst_pct = s["worst"]
+        row("лучшая", f"{best_pct * 100:.0f}%  {best_front[:30]}")
+        row("худшая", f"{worst_pct * 100:.0f}%  {worst_front[:30]}")
+
+    c.print()
+
+
 def _help():
     from rich.console import Console
 
@@ -26,6 +69,7 @@ def _help():
     row("vostok dictate",       "режим диктанта (освоенные карточки)")
     row("vostok generate",      "добавить карточки (AI · i+1)")
     row("vostok add",           "добавить одну карточку (AI)")
+    row("vostok stats",         "статистика колоды")
     row("vostok help",          "эта справка")
 
     section("основной режим  ·  управление")
@@ -70,6 +114,8 @@ if __name__ == "__main__":
     elif cmd == "dictate":
         from dictate import DictationApp
         DictationApp().run()
+    elif cmd == "stats":
+        _stats()
     elif cmd in ("help", "--help", "-h"):
         _help()
     else:

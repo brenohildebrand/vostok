@@ -8,16 +8,61 @@ from cards import Card, DECK
 DB_PATH = Path("vostok.db")
 
 
+def stats() -> dict:
+    today = date.today().isoformat()
+    with _conn() as c:
+        total = c.execute("SELECT COUNT(*) FROM cards").fetchone()[0]
+        due   = c.execute("SELECT COUNT(*) FROM cards WHERE due_date <= ?", (today,)).fetchone()[0]
+        rows  = c.execute(
+            "SELECT repetitions, interval, ease_factor, "
+            "dictation_correct, dictation_attempts, front FROM cards"
+        ).fetchall()
+
+    consolidated = sum(
+        1 for r in rows
+        if r["repetitions"] >= 3 and r["interval"] >= 7 and r["ease_factor"] >= 2.0
+    )
+    learning = total - consolidated
+
+    attempted = [r for r in rows if r["dictation_attempts"] > 0]
+    if attempted:
+        accuracies = [
+            (r["front"], r["dictation_correct"] / r["dictation_attempts"])
+            for r in attempted
+        ]
+        avg_acc = sum(a for _, a in accuracies) / len(accuracies)
+        best    = max(accuracies, key=lambda x: x[1])
+        worst   = min(accuracies, key=lambda x: x[1])
+    else:
+        avg_acc = best = worst = None
+
+    return {
+        "total": total,
+        "due": due,
+        "consolidated": consolidated,
+        "learning": learning,
+        "dictation_attempted": len(attempted),
+        "avg_accuracy": avg_acc,
+        "best": best,
+        "worst": worst,
+    }
+
+
 def _conn() -> sqlite3.Connection:
     c = sqlite3.connect(DB_PATH)
     c.row_factory = sqlite3.Row
     return c
 
 
-def _migrate_dictation(c: sqlite3.Connection) -> None:
-    for col in ("dictation_correct", "dictation_attempts"):
+def _migrate(c: sqlite3.Connection) -> None:
+    migrations = [
+        "ALTER TABLE cards ADD COLUMN dictation_correct  INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE cards ADD COLUMN dictation_attempts INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE cards ADD COLUMN speaker_gender     TEXT    NOT NULL DEFAULT 'n'",
+    ]
+    for sql in migrations:
         try:
-            c.execute(f"ALTER TABLE cards ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+            c.execute(sql)
         except sqlite3.OperationalError:
             pass
 
@@ -36,10 +81,11 @@ def init() -> None:
                 repetitions        INTEGER NOT NULL DEFAULT 0,
                 due_date           TEXT    NOT NULL DEFAULT (date('now')),
                 dictation_correct  INTEGER NOT NULL DEFAULT 0,
-                dictation_attempts INTEGER NOT NULL DEFAULT 0
+                dictation_attempts INTEGER NOT NULL DEFAULT 0,
+                speaker_gender     TEXT    NOT NULL DEFAULT 'n'
             )
         """)
-        _migrate_dictation(c)
+        _migrate(c)
         for card in DECK:
             c.execute(
                 "INSERT OR IGNORE INTO cards (front, back, pronunciation, hint) "
@@ -73,8 +119,9 @@ def add_card(card: Card) -> bool:
     with _conn() as c:
         try:
             c.execute(
-                "INSERT INTO cards (front, back, pronunciation, hint) VALUES (?, ?, ?, ?)",
-                (card.front, card.back, card.pronunciation, card.hint),
+                "INSERT INTO cards (front, back, pronunciation, hint, speaker_gender) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (card.front, card.back, card.pronunciation, card.hint, card.speaker_gender),
             )
             c.commit()
             return True
@@ -175,7 +222,6 @@ def update_dictation(front: str, correct: bool) -> None:
 
 
 def _to_card(row: sqlite3.Row) -> Card:
-    keys = row.keys()
     return Card(
         front=row["front"],
         back=row["back"],
@@ -184,6 +230,7 @@ def _to_card(row: sqlite3.Row) -> Card:
         ease_factor=row["ease_factor"],
         interval=row["interval"],
         repetitions=row["repetitions"],
-        dictation_correct=row["dictation_correct"] if "dictation_correct" in keys else 0,
-        dictation_attempts=row["dictation_attempts"] if "dictation_attempts" in keys else 0,
+        dictation_correct=row["dictation_correct"],
+        dictation_attempts=row["dictation_attempts"],
+        speaker_gender=row["speaker_gender"],
     )

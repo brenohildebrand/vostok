@@ -30,7 +30,10 @@ def _autofill(word: str) -> dict:
                 '- "pronunciation": romanized, stressed syllable in CAPS, syllables separated by · '
                 '(e.g. "oo·CHIT·sya")\n'
                 '- "hint": grammatical label in Russian lowercase '
-                '(e.g. "глагол · несовершенный" or "существ. · мужской" or "выражение")\n\n'
+                '(e.g. "глагол · несовершенный" or "существ. · мужской" or "выражение")\n'
+                '- "speaker_gender": "f" if the text uses feminine grammatical forms '
+                '(e.g. я пошла, я рада), "m" if masculine (e.g. я пошёл, я рад), '
+                '"n" if a single word, gender-neutral, or unclear\n\n'
                 "Return only the JSON object, no markdown, no explanation."
             ),
         }],
@@ -130,6 +133,7 @@ def main():
                 back=data["back"],
                 pronunciation=data["pronunciation"],
                 hint=data["hint"],
+                speaker_gender=data.get("speaker_gender", "n"),
             ))
             if ok:
                 c.print(f"\n  [#39D353]✓[/]  [bold #D4FFD4]{front}[/] [#3A6A3A]добавлено[/]\n")

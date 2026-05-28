@@ -20,6 +20,9 @@ elif cmd == "add":
 elif cmd == "dictate":
     from dictate import DictationApp
     DictationApp().run()
+elif cmd == "stats":
+    from main import _stats
+    _stats()
 elif cmd in ("help", "--help", "-h"):
     from main import _help
     _help()

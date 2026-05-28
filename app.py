@@ -188,18 +188,18 @@ class ReviewScreen(Screen):
 
         # auto-play audio when a new card is shown (front side only)
         if not self.revealed:
-            asyncio.create_task(tts.speak(card.front))
+            asyncio.create_task(tts.speak(card.front, card.speaker_gender))
 
     def on_key(self, event: events.Key) -> None:
         if event.key in ("q", "ctrl+c"):
             self.app.exit()
         elif event.key == "a":
             card = self.cards[self.index]
-            path = tts.cached_path(card.front)
+            path = tts.card_path(card.front, card.speaker_gender)
             if path.exists():
                 tts.play(path)
             else:
-                asyncio.create_task(tts.speak(card.front))
+                asyncio.create_task(tts.speak(card.front, card.speaker_gender))
         elif event.key == "v":
             n = tts.cycle_voice()
             if n:
@@ -207,7 +207,8 @@ class ReviewScreen(Screen):
                     _muted("голос") + "  " + _accent(f"{n:02d} / {len(tts.VOICES):02d}")
                     + "      " + _dim("A") + "  " + _muted("♪  слушать")
                 )
-                asyncio.create_task(tts.speak(self.cards[self.index].front))
+                card = self.cards[self.index]
+                asyncio.create_task(tts.speak(card.front, card.speaker_gender))
         elif event.key == "space" and not self.revealed:
             self.revealed = True
             self._update()

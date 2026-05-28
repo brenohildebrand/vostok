@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import os
 import platform
 import shutil
@@ -48,21 +49,37 @@ def cycle_voice() -> int:
     return _voice_index + 1  # 1-based for display
 
 
-def cached_path(text: str) -> Path:
-    safe = text.replace(" ", "_").replace("'", "").replace("·", "")
-    return AUDIO_DIR / f"{safe}.mp3"
+def _resolve_voice(gender: str) -> str:
+    if gender == "f":
+        v = os.getenv("ELEVENLABS_FEMALE_VOICE_ID", "")
+        if v:
+            return v
+    elif gender == "m":
+        v = os.getenv("ELEVENLABS_MALE_VOICE_ID", "")
+        if v:
+            return v
+    return _VOICE
 
 
-def _generate_sync(text: str) -> Path | None:
-    path = cached_path(text)
+def cached_path(text: str, voice_id: str = "") -> Path:
+    key = hashlib.md5(f"{voice_id}\n{text}".encode()).hexdigest()
+    return AUDIO_DIR / f"{key}.mp3"
+
+
+def card_path(text: str, gender: str = "n") -> Path:
+    return cached_path(text, _resolve_voice(gender))
+
+
+def _generate_sync(text: str, voice_id: str) -> Path | None:
+    path = cached_path(text, voice_id)
     if path.exists():
         return path
     client = _get_client()
-    if client is None or not _VOICE:
+    if client is None or not voice_id:
         return None
     try:
         chunks = client.text_to_speech.convert(
-            voice_id=_VOICE,
+            voice_id=voice_id,
             text=text,
             model_id=_MODEL,
             language_code="ru",
@@ -116,8 +133,9 @@ def play(path: Path) -> None:
         pass
 
 
-async def speak(text: str) -> None:
-    """Generate (if needed) then play audio for text. Fire-and-forget safe."""
-    path = await asyncio.to_thread(_generate_sync, text)
+async def speak(text: str, gender: str = "n") -> None:
+    """Generate (if needed) then play audio. Fire-and-forget safe."""
+    voice_id = _resolve_voice(gender)
+    path = await asyncio.to_thread(_generate_sync, text, voice_id)
     if path:
         play(path)

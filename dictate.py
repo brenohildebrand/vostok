@@ -128,7 +128,7 @@ class DictationScreen(Screen):
         self._frame = 0
         self.query_one("#input", Input).display = False
         self._refresh()
-        asyncio.create_task(tts.speak(self._card.front))
+        asyncio.create_task(tts.speak(self._card.front, self._card.speaker_gender))
 
     def _enter_typing(self) -> None:
         self._state = _TYPING
@@ -152,11 +152,11 @@ class DictationScreen(Screen):
             self._typed = typed_clean
             self._state = _WRONG
             self._refresh()
-            path = tts.cached_path(self._card.front)
+            path = tts.card_path(self._card.front, self._card.speaker_gender)
             if path.exists():
                 tts.play(path)
             else:
-                asyncio.create_task(tts.speak(self._card.front))
+                asyncio.create_task(tts.speak(self._card.front, self._card.speaker_gender))
 
     def _advance(self) -> None:
         card = db.dictation_pick()
@@ -269,11 +269,11 @@ class DictationScreen(Screen):
             self.query_one("#input", Input).display = False
             self._enter_listen()
         elif k == "a" and self._state in (_LISTEN, _WRONG, _CORRECT):
-            path = tts.cached_path(self._card.front)
+            path = tts.card_path(self._card.front, self._card.speaker_gender)
             if path.exists():
                 tts.play(path)
             else:
-                asyncio.create_task(tts.speak(self._card.front))
+                asyncio.create_task(tts.speak(self._card.front, self._card.speaker_gender))
 
 
 # ── app ────────────────────────────────────────────────────────────────────

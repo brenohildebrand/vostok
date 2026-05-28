@@ -63,6 +63,7 @@ def _review_batch(cards: list[dict]) -> int:
                     back=data["back"],
                     pronunciation=data["pronunciation"],
                     hint=data["hint"],
+                    speaker_gender=data.get("speaker_gender", "n"),
                 ))
                 if ok:
                     c.print(f"\n  [#39D353]✓[/]  [bold #D4FFD4]{front}[/]\n")
@@ -127,6 +128,7 @@ Return a JSON array. Each object must have exactly these keys:
 - "back": natural English translation
 - "pronunciation": romanized pronunciation, stressed syllable in CAPS, syllables separated by ·
 - "hint": brief grammatical or contextual label in Russian lowercase
+- "speaker_gender": "f" if the sentence uses feminine grammatical forms (я пошла, я рада, etc.), "m" if masculine (я пошёл, я рад, etc.), "n" if gender-neutral or unclear
 
 Return only the JSON array, no markdown, no explanation."""
 
@@ -169,6 +171,7 @@ Return a JSON array. Each object must have exactly these keys:
 - "back": natural English translation
 - "pronunciation": romanized, stressed syllable in CAPS, syllables separated by ·
 - "hint": brief grammatical or contextual label in Russian lowercase
+- "speaker_gender": "f" if the sentence uses feminine grammatical forms (я пошла, я рада, etc.), "m" if masculine (я пошёл, я рад, etc.), "n" if gender-neutral or unclear
 
 Return only the JSON array, no markdown, no explanation."""
 

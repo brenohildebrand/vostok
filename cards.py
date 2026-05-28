@@ -1,23 +1,19 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import List
-import copy
 
 
 @dataclass
 class Card:
-    front: str          # Russian word
+    front: str          # Russian sentence
     back: str           # English translation
     pronunciation: str  # romanized
-    hint: str           # part of speech in Russian
+    hint: str           # part of speech / grammar label in Russian
     ease_factor: float = 2.5
     interval: int = 0
     repetitions: int = 0
     dictation_correct: int = 0
     dictation_attempts: int = 0
+    speaker_gender: str = "n"  # "f" / "m" / "n" — for voice selection
 
 
-DECK: List[Card] = []  # populated via `vostok init`
-
-
-def fresh_deck() -> List[Card]:
-    return copy.deepcopy(DECK)
+DECK: List[Card] = []
